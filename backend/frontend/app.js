@@ -1,4 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
+
+    const BASE_URL = "https://kisan-credit-card-1.onrender.com";
+
     // Navigation Logic
     const navBtns = document.querySelectorAll('.nav-btn');
     const sections = document.querySelectorAll('main > section');
@@ -38,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if(form) {
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+
             submitBtnSpan.textContent = 'Analyzing...';
             spinner.classList.remove('hidden');
             resultCard.classList.add('hidden');
@@ -51,17 +55,24 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             try {
-                const response = await fetch('/api/predict', {
+                const response = await fetch(`${BASE_URL}/api/predict`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                if (!response.ok) throw new Error('API Error');
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error("Server Error:", errorText);
+                    throw new Error("API Error");
+                }
+
                 const data = await response.json();
                 showResult(data.prediction, data.key_factors);
+
             } catch (error) {
-                console.error(error);
-                alert('Failed to get prediction.');
+                console.error("Fetch Error:", error);
+                alert('Failed to get prediction. Check console (F12)');
             } finally {
                 submitBtnSpan.textContent = 'Analyze Risk';
                 spinner.classList.add('hidden');
@@ -84,10 +95,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Filtering for Records
+    // Filtering
     const searchFilter = document.getElementById('search-filter');
     const statusFilter = document.getElementById('status-filter');
-    
+
     if(searchFilter) searchFilter.addEventListener('input', applyFilters);
     if(statusFilter) statusFilter.addEventListener('change', applyFilters);
 
@@ -96,27 +107,32 @@ document.addEventListener('DOMContentLoaded', () => {
     function showResult(prediction, factors) {
         riskBadge.textContent = prediction + ' Risk';
         riskBadge.className = 'risk-badge risk-' + prediction;
+
         keyFactorsList.innerHTML = '';
         factors.forEach(f => {
             const li = document.createElement('li');
             li.textContent = f;
             keyFactorsList.appendChild(li);
         });
+
         resultCard.classList.remove('hidden');
-        resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        resultCard.scrollIntoView({ behavior: 'smooth' });
     }
 
     async function fetchRecords() {
         const tbody = document.getElementById('records-body');
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Loading...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
+
         try {
-            const response = await fetch('/api/records');
-            if (!response.ok) throw new Error('Failed to fetch');
+            const response = await fetch(`${BASE_URL}/api/records`);
+            if (!response.ok) throw new Error();
+
             allRecords = await response.json();
             applyFilters();
+
         } catch (error) {
             console.error(error);
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--risk-high);">Failed to load records.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7">Failed to load records.</td></tr>';
         }
     }
 
@@ -126,91 +142,102 @@ document.addEventListener('DOMContentLoaded', () => {
         const statusTerm = statusFilter.value;
 
         const filtered = allRecords.filter(r => {
-            const matchSearch = r.crop_type.toLowerCase().includes(searchTerm);
-            const matchStatus = statusTerm === "" || r.status === statusTerm;
-            return matchSearch && matchStatus;
+            return r.crop_type.toLowerCase().includes(searchTerm) &&
+                   (statusTerm === "" || r.status === statusTerm);
         });
 
         tbody.innerHTML = '';
+
         if(filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No records found.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7">No records found.</td></tr>';
             return;
         }
 
         filtered.forEach(r => {
             const tr = document.createElement('tr');
-            const date = new Date(r.timestamp).toLocaleString();
             tr.innerHTML = `
-                <td>${date}</td>
+                <td>${new Date(r.timestamp).toLocaleString()}</td>
                 <td>${r.crop_type}</td>
-                <td>${r.rainfall}mm</td>
+                <td>${r.rainfall}</td>
                 <td>${r.land_size}</td>
-                <td>₹${r.loan_amount.toLocaleString('en-IN')}</td>
-                <td><span class="badge-sm risk-${r.risk_category}">${r.risk_category}</span></td>
-                <td><span class="badge-sm status-${r.status}">${r.status}</span></td>
+                <td>₹${r.loan_amount}</td>
+                <td>${r.risk_category}</td>
+                <td>${r.status}</td>
             `;
             tbody.appendChild(tr);
         });
     }
 
-    // Bank Dashboard Functions
     async function fetchMetrics() {
         try {
-            const response = await fetch('/api/metrics');
-            const data = await response.json();
+            const res = await fetch(`${BASE_URL}/api/metrics`);
+            const data = await res.json();
+
             document.getElementById('metric-total').textContent = data.total_applications;
             document.getElementById('metric-pending').textContent = data.pending_reviews;
             document.getElementById('metric-high').textContent = data.high_risk_applications;
             document.getElementById('metric-approved').textContent = data.approved_applications;
-        } catch(e) { console.error("Metrics error:", e); }
+
+        } catch (e) {
+            console.error("Metrics error:", e);
+        }
     }
 
     async function fetchQueue() {
         const tbody = document.getElementById('queue-body');
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Loading...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+
         try {
-            const response = await fetch('/api/records');
-            const records = await response.json();
+            const res = await fetch(`${BASE_URL}/api/records`);
+            const records = await res.json();
+
             const pending = records.filter(r => r.status === 'Pending');
-            
+
             tbody.innerHTML = '';
+
             if(pending.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No pending applications!</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5">No pending applications</td></tr>';
                 return;
             }
 
             pending.forEach(r => {
                 const tr = document.createElement('tr');
-                const date = new Date(r.timestamp).toLocaleDateString();
                 tr.innerHTML = `
-                    <td>${date}</td>
-                    <td>${r.crop_type} (Size: ${r.land_size})</td>
-                    <td>₹${r.loan_amount.toLocaleString('en-IN')}</td>
-                    <td><span class="badge-sm risk-${r.risk_category}">${r.risk_category}</span></td>
-                    <td class="action-btns">
-                        <button class="btn-approve" onclick="updateStatus(${r.id}, 'Approved')">Approve</button>
-                        <button class="btn-hold" onclick="updateStatus(${r.id}, 'Hold')">Hold</button>
-                        <button class="btn-reject" onclick="updateStatus(${r.id}, 'Rejected')">Reject</button>
+                    <td>${new Date(r.timestamp).toLocaleDateString()}</td>
+                    <td>${r.crop_type}</td>
+                    <td>₹${r.loan_amount}</td>
+                    <td>${r.risk_category}</td>
+                    <td>
+                        <button onclick="updateStatus(${r.id}, 'Approved')">Approve</button>
+                        <button onclick="updateStatus(${r.id}, 'Rejected')">Reject</button>
                     </td>
                 `;
                 tbody.appendChild(tr);
             });
-        } catch(e) { console.error("Queue error:", e); }
+
+        } catch (e) {
+            console.error("Queue error:", e);
+        }
     }
 
     window.updateStatus = async function(id, status) {
         try {
-            const res = await fetch(`/api/records/${id}/status`, {
+            const res = await fetch(`${BASE_URL}/api/records/${id}/status`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ status })
             });
+
             if(res.ok) {
                 fetchMetrics();
                 fetchQueue();
             } else {
                 alert("Failed to update status");
             }
-        } catch(e) { console.error("Update error:", e); }
+
+        } catch (e) {
+            console.error("Update error:", e);
+        }
     }
+
 });
