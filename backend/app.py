@@ -10,7 +10,7 @@ import os
 import json
 
 # Import database functions
-from database import init_db, insert_prediction, fetch_all_records, update_status, fetch_metrics
+from backend.database import init_db, insert_prediction, fetch_all_records, update_status, fetch_metrics
 
 app = FastAPI(title="Kisan Credit Risk API")
 
