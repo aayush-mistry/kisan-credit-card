@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <title>Kisan Credit Risk System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+    <div class="bg-circles">
+        <div class="circle circle-1"></div>
+        <div class="circle circle-2"></div>
+        <div class="circle circle-3"></div>
+        <div class="circle circle-4"></div>
+    </div>
+
+    <header>
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h1>KisanRisk</h1>
+        </div>
+        <nav>
+            <button class="nav-btn active" data-target="predict-section">Predict Risk</button>
+            <button class="nav-btn" data-target="bank-section">Bank Dashboard</button>
+            <button class="nav-btn" data-target="records-section">Farmer Records</button>
+        </nav>
+    </header>
+
+    <main>
+        <section id="predict-section" class="active-section">
+            <div class="glass-card form-card">
+                <h2>New Risk Assessment</h2>
+                <p class="subtitle">Enter applicant details to predict credit default risk.</p>
+                
+                <form id="predict-form">
+                    <div class="form-group">
+                        <label for="crop_type">Crop Type</label>
+                        <select id="crop_type" required>
+                            <option value="Wheat">Wheat</option>
+                            <option value="Rice">Rice</option>
+                            <option value="Cotton">Cotton</option>
+                            <option value="Sugarcane">Sugarcane</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="rainfall">Rainfall (mm)</label>
+                            <input type="number" id="rainfall" min="0" required placeholder="e.g., 800">
+                        </div>
+                        <div class="form-group">
+                            <label for="land_size">Land Size (acres)</label>
+                            <input type="number" id="land_size" step="0.1" min="0.1" required placeholder="e.g., 5.5">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="loan_amount">Loan Amount (INR)</label>
+                            <input type="number" id="loan_amount" min="1000" max="100000000" required placeholder="e.g., 50000000">
+                        </div>
+                        <div class="form-group">
+                            <label for="market_trend">Market Trend (1-10)</label>
+                            <input type="number" id="market_trend" min="1" max="10" required placeholder="1=Poor, 10=Excellent">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="primary-btn">
+                        <span>Analyze Risk</span>
+                        <div class="spinner hidden" id="form-spinner"></div>
+                    </button>
+                </form>
+            </div>
+
+            <div class="glass-card result-card hidden" id="result-card">
+                <h3>Prediction Result</h3>
+                <div class="risk-badge" id="risk-badge">High Risk</div>
+                
+                <div class="explainability">
+                    <h4>Key Factors</h4>
+                    <ul id="key-factors-list">
+                        <!-- Factors will be injected here -->
+                    </ul>
+                </div>
+                
+                <button class="secondary-btn" id="reset-btn">New Assessment</button>
+            </div>
+        </section>
+
+        <section id="bank-section" class="hidden-section">
+            <div class="metrics-grid">
+                <div class="glass-card metric-card">
+                    <h3>Total Applications</h3>
+                    <div class="metric-value" id="metric-total">0</div>
+                </div>
+                <div class="glass-card metric-card">
+                    <h3>Pending Reviews</h3>
+                    <div class="metric-value" id="metric-pending" style="color: var(--risk-medium);">0</div>
+                </div>
+                <div class="glass-card metric-card">
+                    <h3>High Risk Flagged</h3>
+                    <div class="metric-value" id="metric-high" style="color: var(--risk-high);">0</div>
+                </div>
+                <div class="glass-card metric-card">
+                    <h3>Approved Loans</h3>
+                    <div class="metric-value" id="metric-approved" style="color: var(--risk-low);">0</div>
+                </div>
+            </div>
+
+            <div class="glass-card records-card mt-2">
+                <div class="records-header">
+                    <h2>Pending Reviews Queue</h2>
+                    <button class="icon-btn refresh-btn" data-target="bank" title="Refresh Queue">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C15.7256 3 18.922 5.26388 20.25 8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M21 3V8.5H15.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table id="queue-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Crop</th>
+                                <th>Loan Amount</th>
+                                <th>AI Risk Level</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queue-body">
+                            <!-- Pending records injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="records-section" class="hidden-section">
+            <div class="glass-card records-card">
+                <div class="records-header">
+                    <h2>Historical Records</h2>
+                    <button class="icon-btn refresh-btn" data-target="records" title="Refresh">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C15.7256 3 18.922 5.26388 20.25 8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M21 3V8.5H15.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div class="filter-bar">
+                    <input type="text" id="search-filter" placeholder="Search by crop...">
+                    <select id="status-filter">
+                        <option value="">All Statuses</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Hold">Hold</option>
+                    </select>
+                </div>
+
+                <div class="table-container">
+                    <table id="records-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Crop</th>
+                                <th>Rainfall</th>
+                                <th>Land</th>
+                                <th>Loan</th>
+                                <th>Risk</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-body">
+                            <!-- Records injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
