@@ -161,8 +161,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>${r.rainfall}</td>
                 <td>${r.land_size}</td>
                 <td>₹${r.loan_amount}</td>
-                <td>${r.risk_category}</td>
-                <td>${r.status}</td>
+                <td class="risk-${r.risk_category.toLowerCase()}">${r.risk_category}</td>
+                <td class="status-${r.status.toLowerCase()}">${r.status}</td>
             `;
             tbody.appendChild(tr);
         });
@@ -208,8 +208,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>₹${r.loan_amount}</td>
                     <td>${r.risk_category}</td>
                     <td>
-                        <button onclick="updateStatus(${r.id}, 'Approved')">Approve</button>
-                        <button onclick="updateStatus(${r.id}, 'Rejected')">Reject</button>
+                        <button class="btn-approve" onclick="updateStatus(${r.id}, 'Approved')">Approve</button>
+                        <button class="btn-reject" onclick="updateStatus(${r.id}, 'Rejected')">Reject</button>
                     </td>
                 `;
                 tbody.appendChild(tr);
